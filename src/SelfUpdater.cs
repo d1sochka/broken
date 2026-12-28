@@ -20,7 +20,7 @@ namespace Broken
 
     public static class SelfUpdater
     {
-        public const string CurrentVersion = "1.1.1";
+        public const string CurrentVersion = "1.1.2";
         private const string RepoApiUrl = "https://api.github.com/repos/d1sochka/broken/releases/latest";
 
         public static async Task<SelfUpdateResult> CheckForUpdateAsync()
@@ -100,18 +100,35 @@ namespace Broken
                 await input.CopyToAsync(output).ConfigureAwait(false);
             }
 
+            var fi = new FileInfo(newExe);
+            if (!fi.Exists || fi.Length < 50000)
+                throw new InvalidOperationException("Скачанный файл обновления повреждён.");
+
             if (onBeforeExit != null)
                 onBeforeExit();
 
             int pid = Process.GetCurrentProcess().Id;
-            string script = string.Format(
-                "/c :loop & tasklist /FI \"PID eq {0}\" 2>nul | find \"{0}\" >nul & if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto loop) & move /y \"{1}\" \"{2}\" >nul & start \"\" \"{2}\"",
-                pid, newExe, currentExe);
+            string batPath = Path.Combine(Path.GetTempPath(), "broken_upd_" + Guid.NewGuid().ToString("N") + ".cmd");
+            string batContent =
+                "@echo off\r\n" +
+                "chcp 65001 >nul\r\n" +
+                ":wait\r\n" +
+                "tasklist /FI \"PID eq " + pid + "\" 2>nul | find \"" + pid + "\" >nul\r\n" +
+                "if not errorlevel 1 (\r\n" +
+                "    ping 127.0.0.1 -n 2 >nul\r\n" +
+                "    goto wait\r\n" +
+                ")\r\n" +
+                "ping 127.0.0.1 -n 2 >nul\r\n" +
+                "move /y \"" + newExe + "\" \"" + currentExe + "\" >nul\r\n" +
+                "start \"\" \"" + currentExe + "\"\r\n" +
+                "del \"%~f0\" >nul 2>&1\r\n";
+
+            File.WriteAllText(batPath, batContent, new UTF8Encoding(false));
 
             Process.Start(new ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                Arguments = script,
+                Arguments = "/c \"" + batPath + "\"",
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden

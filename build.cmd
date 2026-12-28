@@ -32,6 +32,7 @@ if not exist "dist" mkdir "dist"
     src\Autostart.cs ^
     src\TrayController.cs ^
     src\ProcessJob.cs ^
+    src\SelfUpdater.cs ^
     src\SpeedTester.cs ^
     src\ServiceManager.cs ^
     src\ServiceIcons.cs ^

@@ -43,3 +43,20 @@ build.cmd
 ```
 
 Готовый файл появится в `dist\Broken.exe`.
+
+---
+
+## Используемые проекты и благодарности
+
+Приложение **Broken** работает на базе отличных проектов с открытым исходным кодом. Огромная благодарность их авторам и контрибьюторам:
+
+- **[Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube)** — движок `winws2`, стратегии, списки доменов и скрипты обхода блокировок для Discord, YouTube и игр.
+- **[Flowseal/tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy)** *(а также Rust-порт [valnesfjord/tg-ws-proxy-rs](https://github.com/valnesfjord/tg-ws-proxy-rs))* — локальный MTProto WebSocket-прокси для стабильной работы Telegram Desktop без VPN.
+
+---
+
+## Автор и поддержка
+
+- **GitHub:** [d1sochka](https://github.com/d1sochka)
+- **Угостить кофе:** [DonationAlerts](https://www.donationalerts.com/r/d1s0chka)
+

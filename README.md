@@ -2,10 +2,24 @@
 
 Минималистичное Windows-приложение для обхода блокировок: объединяет **zapret-discord-youtube** (`winws2.exe`) и **TG-WS-PROXY** (`tg-ws-proxy-rs`) в одном окне.
 
+### [⬇ Скачать Broken.exe (Windows 10 / 11)](https://github.com/d1sochka/broken/releases/latest/download/Broken.exe)
+
+Ничего собирать не нужно — просто скачайте [`Broken.exe`](dist/Broken.exe) (или со страницы [Releases](https://github.com/d1sochka/broken/releases/latest)) и запустите. Все необходимые модули (`winws2` и `tg-ws-proxy`) скачаются и обновятся автоматически.
+
+---
+
+## Скриншоты
+
+| Главная | Скорость | Настройки |
+| :---: | :---: | :---: |
+| <img src="docs/preview-home.png" width="260" alt="Главная"/> | <img src="docs/preview-speed.png" width="260" alt="Скорость"/> | <img src="docs/preview-settings.png" width="260" alt="Настройки"/> |
+
+---
+
 ## Возможности
 
 - **Главный экран**:
-  - Анимированная 3D-кнопка включения/выключения с орбитальной/точечной ИИ-анимацией.
+  - Анимированная 3D-кнопка включения/выключения в стиле ИИ.
   - Раздельное управление **TG-WS-PROXY** (Telegram без VPN) и **zapret-discord-youtube** (Discord, YouTube и др.).
   - Выбор стратегии (`general*.bat`) и быстрая проверка статуса подключения к Discord (**«Тест»**).
   - Подключение Telegram Desktop в один клик (**«Подключить»**).
@@ -18,13 +32,9 @@
   - Автозапуск с Windows и сворачивание в системный трей с разными иконками для активного и неактивного состояния.
   - Автообновление репозиториев при запуске.
 
-## Установка и запуск
+## Сборка из исходников (для разработчиков)
 
-Скачайте `Broken.exe` со страницы [Releases](https://github.com/d1sochka/broken/releases/latest) и запустите от имени администратора (права администратора нужны для драйвера WinDivert).
-
-## Сборка из исходников
-
-Требуется только Windows 10/11 (встроенный `.NET Framework 4.8`, дополнительные SDK не нужны):
+Если хотите собрать самостоятельно, достаточно встроенного в Windows `.NET Framework 4.8`:
 
 ```cmd
 build.cmd

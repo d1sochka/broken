@@ -1121,6 +1121,29 @@ namespace Broken
                 "Папка с модулями",
                 "Файлы zapret-discord-youtube и tg-ws-proxy",
                 folderBtn,
+                new Thickness(0, 0, 0, 14)));
+
+            // Section 5: О проекте
+            stack.Children.Add(MakeSectionHeader("О ПРОЕКТЕ"));
+
+            var githubBtn = MakeActionButton("Открыть", (s, e) =>
+            {
+                try { Process.Start("https://github.com/d1sochka"); } catch { }
+            });
+            stack.Children.Add(BuildSettingRow(
+                "GitHub автора",
+                "github.com/d1sochka",
+                githubBtn,
+                new Thickness(0, 0, 0, 8)));
+
+            var donateBtn = MakeActionButton("На кофе", (s, e) =>
+            {
+                try { Process.Start("https://www.donationalerts.com/r/d1s0chka"); } catch { }
+            });
+            stack.Children.Add(BuildSettingRow(
+                "Поддержать проект",
+                "DonationAlerts · d1s0chka",
+                donateBtn,
                 new Thickness(0)));
 
             sv.Content = stack;

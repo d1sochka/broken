@@ -1,6 +1,5 @@
 dist/bin/
 dist/settings.cfg
-dist/*.exe
 *.log
 *.tmp
 *.user

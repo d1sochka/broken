@@ -18,6 +18,14 @@ namespace Broken
         public bool Success { get; set; }
         public long LatencyMs { get; set; }
     }
+
+    public sealed class RepoUpdateReport
+    {
+        public bool AnyUpdated { get; set; }
+        public bool AllUpToDate { get; set; }
+        public string SummaryText { get; set; }
+        public string DetailsText { get; set; }
+    }
     public enum ServiceState
     {
         Stopped,
@@ -142,20 +150,42 @@ namespace Broken
             }
         }
 
-        public async Task CheckAndUpdateRepositoriesAsync()
+        public async Task<RepoUpdateReport> CheckAndUpdateRepositoriesAsync()
         {
             if (IsUpdating)
-                return;
+                return new RepoUpdateReport { SummaryText = "Обновление уже выполняется..." };
 
             IsUpdating = true;
             Notify();
 
             try
             {
-                await Task.WhenAll(
-                    UpdateZapretIfNeededAsync(),
-                    UpdateTgProxyIfNeededAsync()
-                ).ConfigureAwait(false);
+                var zTask = UpdateZapretIfNeededAsync();
+                var tTask = UpdateTgProxyIfNeededAsync();
+                await Task.WhenAll(zTask, tTask).ConfigureAwait(false);
+
+                string zNote = zTask.Result;
+                string tNote = tTask.Result;
+
+                bool anyUpdated = !string.IsNullOrEmpty(zNote) || !string.IsNullOrEmpty(tNote);
+                if (anyUpdated)
+                {
+                    var sb = new StringBuilder();
+                    if (!string.IsNullOrEmpty(zNote)) sb.AppendLine(zNote);
+                    if (!string.IsNullOrEmpty(tNote)) sb.AppendLine(tNote);
+                    return new RepoUpdateReport
+                    {
+                        AnyUpdated = true,
+                        SummaryText = "Модули обновлены",
+                        DetailsText = sb.ToString().Trim()
+                    };
+                }
+
+                return new RepoUpdateReport
+                {
+                    AllUpToDate = true,
+                    SummaryText = "Установлены актуальные версии"
+                };
             }
             finally
             {
@@ -165,10 +195,10 @@ namespace Broken
             }
         }
 
-        private async Task UpdateZapretIfNeededAsync()
+        private async Task<string> UpdateZapretIfNeededAsync()
         {
             if (ZapretState != ServiceState.Stopped)
-                return;
+                return null;
 
             try
             {
@@ -184,11 +214,14 @@ namespace Broken
                 if (needDownload && !string.IsNullOrEmpty(url))
                 {
                     await DownloadZapretFromUrlAsync(url, tag).ConfigureAwait(false);
+                    string notes = FindReleaseNotes(json);
+                    return "Zapret " + tag + (string.IsNullOrEmpty(notes) ? "" : ":\n" + notes);
                 }
 
                 ZapretState = ServiceState.Stopped;
                 RefreshStatusTexts();
                 Notify();
+                return null;
             }
             catch
             {
@@ -198,13 +231,14 @@ namespace Broken
                 else
                     ZapretStatusText = "Нет связи с GitHub";
                 Notify();
+                return null;
             }
         }
 
-        private async Task UpdateTgProxyIfNeededAsync()
+        private async Task<string> UpdateTgProxyIfNeededAsync()
         {
             if (TgProxyState != ServiceState.Stopped)
-                return;
+                return null;
 
             try
             {
@@ -220,11 +254,14 @@ namespace Broken
                 if (needDownload && !string.IsNullOrEmpty(url))
                 {
                     await DownloadTgProxyFromUrlAsync(url, tag).ConfigureAwait(false);
+                    string notes = FindReleaseNotes(json);
+                    return "TG-WS-PROXY " + tag + (string.IsNullOrEmpty(notes) ? "" : ":\n" + notes);
                 }
 
                 TgProxyState = ServiceState.Stopped;
                 RefreshStatusTexts();
                 Notify();
+                return null;
             }
             catch
             {
@@ -234,7 +271,21 @@ namespace Broken
                 else
                     TgProxyStatusText = "Нет связи с GitHub";
                 Notify();
+                return null;
             }
+        }
+
+        private static string FindReleaseNotes(string json)
+        {
+            var m = Regex.Match(json, @"""body""\s*:\s*""((?:\\.|[^""\\])*)""");
+            if (!m.Success) return "";
+            string raw = m.Groups[1].Value
+                .Replace("\\r\\n", "\n")
+                .Replace("\\n", "\n")
+                .Replace("\\\"", "\"")
+                .Replace("\\\\", "\\")
+                .Trim();
+            return raw.Length > 500 ? raw.Substring(0, 500) + "..." : raw;
         }
 
         private void Notify()

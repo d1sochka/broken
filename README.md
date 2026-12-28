@@ -2,9 +2,11 @@
 
 Минималистичное Windows-приложение для обхода блокировок: объединяет **zapret-discord-youtube** (`winws2.exe`) и **TG-WS-PROXY** (`tg-ws-proxy-rs`) в одном окне.
 
-### [⬇ Скачать Broken.exe (Windows 10 / 11)](https://github.com/d1sochka/broken/releases/latest/download/Broken.exe)
+### [⬇ Скачать установщик Broken-Setup.exe (Windows 10 / 11)](https://github.com/d1sochka/broken/releases/latest/download/Broken-Setup.exe)
 
-Ничего собирать не нужно — просто скачайте [`Broken.exe`](dist/Broken.exe) (или со страницы [Releases](https://github.com/d1sochka/broken/releases/latest)) и запустите. Все необходимые модули (`winws2` и `tg-ws-proxy`) скачаются и обновятся автоматически.
+Установит программу в `%LOCALAPPDATA%\Broken`, создаст ярлыки на Рабочем столе и в меню «Пуск», добавит удаление через «Программы и компоненты» и запустит **Broken**.
+
+Нужен портативный вариант без установки? Скачайте [`Broken.exe`](dist/Broken.exe) ([Releases](https://github.com/d1sochka/broken/releases/latest)) и запустите. Все необходимые модули (`winws2` и `tg-ws-proxy`) скачаются и обновятся автоматически.
 
 ---
 

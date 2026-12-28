@@ -20,7 +20,7 @@ namespace Broken
 
     public static class SelfUpdater
     {
-        public const string CurrentVersion = "1.1.0";
+        public const string CurrentVersion = "1.1.1";
         private const string RepoApiUrl = "https://api.github.com/repos/d1sochka/broken/releases/latest";
 
         public static async Task<SelfUpdateResult> CheckForUpdateAsync()

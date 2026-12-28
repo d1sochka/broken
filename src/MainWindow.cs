@@ -79,6 +79,8 @@ namespace Broken
         private SpeedGraph _speedGraph;
         private CancellationTokenSource _netSpeedCts;
         private TextBlock _versionsText;
+        private TextBlock _appUpdateText;
+        private Button _appUpdateBtn;
         private ToggleSwitch _autostartSwitch;
         private ToggleSwitch _autoUpdateSwitch;
         private ToggleSwitch _traySwitch;
@@ -193,7 +195,7 @@ namespace Broken
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            winControls.Children.Add(MakeTitleButton("↻", async (s, e) => await CheckStartupUpdatesAsync()));
+            winControls.Children.Add(MakeTitleButton("↻", async (s, e) => await CheckStartupUpdatesAsync(true)));
             winControls.Children.Add(MakeTitleButton("—", (s, e) => WindowState = WindowState.Minimized));
             winControls.Children.Add(MakeTitleButton("✕", (s, e) => Close()));
             header.Children.Add(winControls);
@@ -992,11 +994,25 @@ namespace Broken
                 Margin = new Thickness(0, 3, 0, 0)
             };
 
-            var updateBtn = MakeActionButton("Обновить", async (s, e) => await CheckStartupUpdatesAsync());
+            var updateBtn = MakeActionButton("Обновить", async (s, e) => await CheckStartupUpdatesAsync(true));
             stack.Children.Add(BuildSettingRow(
                 "Репозитории модулей",
                 _versionsText,
                 updateBtn,
+                new Thickness(0, 0, 0, 8)));
+
+            _appUpdateText = new TextBlock
+            {
+                Text = "Версия v" + SelfUpdater.CurrentVersion,
+                Foreground = new SolidColorBrush(TextSecondary),
+                FontSize = 12,
+                Margin = new Thickness(0, 3, 0, 0)
+            };
+            _appUpdateBtn = MakeActionButton("Проверить", async (s, e) => await CheckAppSelfUpdateAsync(true));
+            stack.Children.Add(BuildSettingRow(
+                "Приложение Broken",
+                _appUpdateText,
+                _appUpdateBtn,
                 new Thickness(0, 0, 0, 14)));
 
             // Section 4: Zapret (matching service.bat)
@@ -1894,10 +1910,72 @@ namespace Broken
             }
         }
 
-        private async Task CheckStartupUpdatesAsync()
+        private async Task CheckStartupUpdatesAsync(bool manual = false)
         {
-            await _services.CheckAndUpdateRepositoriesAsync();
+            var report = await _services.CheckAndUpdateRepositoriesAsync();
             RefreshPresetItems(_presetBox);
+
+            if (report.AnyUpdated && !string.IsNullOrEmpty(report.DetailsText))
+            {
+                if (_versionsText != null)
+                    _versionsText.Text = "Обновлено · " + _services.ZapretVersion + " / " + _services.TgProxyVersion;
+                MessageBox.Show(report.DetailsText, "Обновление модулей", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else if (manual && report.AllUpToDate)
+            {
+                if (_versionsText != null)
+                    _versionsText.Text = "Установлены актуальные версии";
+                if (_services.ZapretState == ServiceState.Stopped && _services.TgProxyState == ServiceState.Stopped)
+                    _mainStatusText.Text = "Установлены актуальные версии";
+            }
+
+            if (!manual && _settings.AutoUpdateOnStart)
+            {
+                await CheckAppSelfUpdateAsync(false);
+            }
+        }
+
+        private async Task CheckAppSelfUpdateAsync(bool manual)
+        {
+            if (_appUpdateText != null)
+                _appUpdateText.Text = "Проверка GitHub...";
+            if (_appUpdateBtn != null)
+                _appUpdateBtn.IsEnabled = false;
+
+            var res = await SelfUpdater.CheckForUpdateAsync();
+            if (res.HasUpdate)
+            {
+                if (_appUpdateText != null)
+                    _appUpdateText.Text = "Доступна " + res.LatestVersion;
+
+                string prompt = "Доступна новая версия Broken " + res.LatestVersion + ".";
+                if (!string.IsNullOrEmpty(res.ReleaseNotes))
+                    prompt += "\n\nЧто нового:\n" + res.ReleaseNotes;
+                prompt += "\n\nОбновить приложение сейчас?";
+
+                var ans = MessageBox.Show(prompt, "Обновление Broken", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (ans == MessageBoxResult.Yes)
+                {
+                    if (_appUpdateText != null)
+                        _appUpdateText.Text = "Скачивание " + res.LatestVersion + "...";
+                    bool started = await SelfUpdater.DownloadAndApplyUpdateAsync(res.DownloadUrl, () =>
+                    {
+                        _forceExit = true;
+                        _tray.Dispose();
+                        _services.Dispose();
+                    });
+                    if (started)
+                        Application.Current.Shutdown();
+                }
+            }
+            else
+            {
+                if (_appUpdateText != null)
+                    _appUpdateText.Text = res.Message;
+            }
+
+            if (_appUpdateBtn != null)
+                _appUpdateBtn.IsEnabled = true;
         }
 
         private void RestoreFromTray()
